@@ -1,0 +1,38 @@
+name: Mac-App bauen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: smartmontools installieren
+        run: brew install smartmontools
+
+      - name: App bauen
+        run: |
+          chmod +x scripts/build-app.sh
+          scripts/build-app.sh "1.0.${{ github.run_number }}"
+
+      - name: Als Artefakt ablegen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plattenwerk
+          path: build/Plattenwerk.zip
+
+      - name: Release aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" build/Plattenwerk.zip \
+            --title "Plattenwerk $TAG" \
+            --notes "Automatischer Build von ${{ github.sha }}" --latest
