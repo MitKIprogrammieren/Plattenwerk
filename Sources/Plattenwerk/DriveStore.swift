@@ -32,6 +32,22 @@ final class DriveStore: ObservableObject {
         scheduleTimer()
     }
 
+    func select(_ id: String) {
+        selectedID = id
+        objectWillChange.send()
+    }
+
+    func selectIndex(_ i: Int) {
+        guard drives.indices.contains(i) else { return }
+        select(drives[i].id)
+    }
+
+    func step(_ delta: Int) {
+        guard !drives.isEmpty else { return }
+        let cur = drives.firstIndex { $0.id == selected?.id } ?? 0
+        selectIndex((cur + delta + drives.count) % drives.count)
+    }
+
     var selected: Drive? {
         drives.first { $0.id == selectedID } ?? drives.first
     }

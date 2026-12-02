@@ -11,6 +11,7 @@ struct ContentView: View {
                 ScrollView {
                     DriveDetail(drive: d)
                         .padding(20)
+                        .id(d.id)
                 }
             } else {
                 Spacer()
@@ -46,21 +47,21 @@ struct DriveTabs: View {
             HStack(spacing: 8) {
                 ForEach(store.drives) { d in
                     let on = d.id == store.selected?.id
-                    Button { store.selectedID = d.id } label: {
-                        HStack(spacing: 10) {
-                            Circle().fill(d.health.color).frame(width: 12, height: 12)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(d.model).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                                Text(subtitle(d)).font(.system(size: 11)).foregroundStyle(.secondary)
-                            }
+                    HStack(spacing: 10) {
+                        Circle().fill(d.health.color).frame(width: 12, height: 12)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(d.model).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            Text(subtitle(d)).font(.system(size: 11)).foregroundStyle(.secondary)
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .frame(minWidth: 170, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
-                        .overlay(RoundedRectangle(cornerRadius: 8)
-                            .stroke(on ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: on ? 2 : 1))
                     }
-                    .buttonStyle(.plain)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .frame(minWidth: 170, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
+                    .overlay(RoundedRectangle(cornerRadius: 8)
+                        .stroke(on ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: on ? 2 : 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                    .onTapGesture { store.select(d.id) }
+                    .help("\(d.model) anzeigen")
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 12)

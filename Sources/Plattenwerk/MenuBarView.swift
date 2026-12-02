@@ -8,7 +8,7 @@ struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(store.drives) { d in
                 Button {
-                    store.selectedID = d.id
+                    store.select(d.id)
                     openMain()
                 } label: {
                     HStack(spacing: 8) {
