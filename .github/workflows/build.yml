@@ -14,8 +14,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: smartmontools installieren
-        run: brew install smartmontools
+      - name: smartctl universal bauen (Intel + Apple Silicon)
+        run: |
+          URL=$(brew info --json=v2 smartmontools | python3 -c 'import sys,json;print(json.load(sys.stdin)["formulae"][0]["urls"]["stable"]["url"])')
+          echo "Quelle: $URL"
+          mkdir -p /tmp/smt && cd /tmp/smt
+          curl -fsSL "$URL" -o smt.tar.gz
+          tar xzf smt.tar.gz --strip-components=1
+          FLAGS="-arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -O2"
+          ./configure CFLAGS="$FLAGS" CXXFLAGS="$FLAGS" LDFLAGS="$FLAGS" \
+            --without-nvme-devicescan --disable-dependency-tracking > /dev/null
+          make -j4 smartctl > /dev/null
+          lipo -info smartctl
+          echo "SMARTCTL_UNIVERSAL=/tmp/smt/smartctl" >> "$GITHUB_ENV"
 
       - name: App bauen
         run: |
