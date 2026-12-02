@@ -4,6 +4,7 @@ import ServiceManagement
 struct SettingsView: View {
     @EnvironmentObject var store: DriveStore
     @AppStorage("showMenuBar") private var showMenuBar = true
+    @AppStorage("rawHex") private var rawHex = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -16,6 +17,7 @@ struct SettingsView: View {
             }
             Toggle("Mitteilung, wenn ein Laufwerk schlechter wird", isOn: $store.notify)
             Toggle("Symbol in der Menüleiste", isOn: $showMenuBar)
+            Toggle("Rohwerte hexadezimal (wie CrystalDiskInfo)", isOn: $rawHex)
             Toggle("Beim Anmelden starten", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { on in
                     do {

@@ -40,6 +40,7 @@ struct SmartAttribute: Identifiable {
     let worst: Int?
     let threshold: Int?
     let raw: String
+    var rawValue: Int? = nil
     let status: Health
 }
 
@@ -66,6 +67,9 @@ struct Drive: Identifiable {
     var readTB: Double?
     var writtenTB: Double?
     var extraRows: [InfoRow]
+    var transferMode: String? = nil
+    var standard: String? = nil
+    var features: String? = nil
     var attributes: [SmartAttribute]
     var smartAvailable: Bool
     var message: String?

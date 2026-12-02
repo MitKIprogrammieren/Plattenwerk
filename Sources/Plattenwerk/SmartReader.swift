@@ -128,6 +128,20 @@ enum SmartReader {
         if let rr = j["rotation_rate"] as? Int { d.isSolidState = (rr == 0) }
         if d.protocolName == "NVMe" { d.isSolidState = true }
 
+        if let speed = j["interface_speed"] as? [String: Any] {
+            let cur = (speed["current"] as? [String: Any])?["string"] as? String
+            let mx = (speed["max"] as? [String: Any])?["string"] as? String
+            d.transferMode = [cur, mx].compactMap { $0 }.map(sataName).joined(separator: " | ")
+        }
+        let ata = (j["ata_version"] as? [String: Any])?["string"] as? String
+        let nvme = (j["nvme_version"] as? [String: Any])?["string"] as? String
+        d.standard = ata.map(shortStandard) ?? nvme.map { "NVM Express \($0)" }
+        var feats: [String] = []
+        if j["ata_smart_data"] != nil || j["nvme_smart_health_information_log"] != nil { feats.append("S.M.A.R.T.") }
+        if (j["trim"] as? [String: Any])?["supported"] as? Bool == true { feats.append("TRIM") }
+        if (j["ata_security"] as? [String: Any])?["enabled"] != nil { feats.append("Security") }
+        if !feats.isEmpty { d.features = feats.joined(separator: ", ") }
+
         d.temperature = (j["temperature"] as? [String: Any])?["current"] as? Int
         d.powerOnHours = (j["power_on_time"] as? [String: Any])?["hours"] as? Int
         d.powerCycles = j["power_cycle_count"] as? Int
@@ -214,6 +228,39 @@ enum SmartReader {
         }
     }
 
+    /// Deutsche Namen nach smartctl-Attributnamen (kennt herstellerspezifische Bedeutungen),
+    /// Bezeichnungen wie in der deutschen CrystalDiskInfo.
+    static let ataNamesByName: [String: String] = [
+        "Raw_Read_Error_Rate": "Lesefehlerrate", "Throughput_Performance": "Durchsatzleistung",
+        "Spin_Up_Time": "Anlaufzeit", "Start_Stop_Count": "Start/Stopp-Zähler",
+        "Reallocated_Sector_Ct": "Wiederzugewiesene Sektoren", "Seek_Error_Rate": "Suchfehlerrate",
+        "Seek_Time_Performance": "Suchzeitleistung", "Power_On_Hours": "Betriebsstunden",
+        "Spin_Retry_Count": "Anlauf-Wiederholungen", "Calibration_Retry_Count": "Kalibrierungs-Wiederholungen",
+        "Power_Cycle_Count": "Geräte-Einschaltvorgänge", "Wear_Leveling_Count": "Verschleißregulierung",
+        "Used_Rsvd_Blk_Cnt_Tot": "Benutzte reservierte Blöcke (gesamt)",
+        "Used_Rsvd_Blk_Cnt_Chip": "Benutzte reservierte Blöcke (Chip)",
+        "Unused_Rsvd_Blk_Cnt_Tot": "Unbenutzte reservierte Blöcke (gesamt)",
+        "Program_Fail_Cnt_Total": "Programmfehler (gesamt)", "Program_Fail_Count_Chip": "Programmfehler (Chip)",
+        "Erase_Fail_Count_Total": "Löschfehler (gesamt)", "Erase_Fail_Count_Chip": "Löschfehler (Chip)",
+        "Runtime_Bad_Block": "Laufzeit schlechter Blöcke (gesamt)",
+        "Uncorrectable_Error_Cnt": "Nicht korrigierbare Fehler", "Reported_Uncorrect": "Gemeldete unkorrigierbare Fehler",
+        "Command_Timeout": "Befehls-Zeitüberschreitungen", "High_Fly_Writes": "Hohe Schreibvorgänge",
+        "Airflow_Temperature_Cel": "Luftstromtemperatur", "Temperature_Celsius": "Temperatur",
+        "G-Sense_Error_Rate": "Erschütterungsfehler", "Power-Off_Retract_Count": "Notabschaltungen",
+        "Load_Cycle_Count": "Lade-/Entladezyklen", "Hardware_ECC_Recovered": "Korrigierte Fehler (ECC)",
+        "ECC_Error_Rate": "ECC-Fehlerrate", "Reallocated_Event_Count": "Neuzuweisungs-Ereignisse",
+        "Current_Pending_Sector": "Schwebende Sektoren", "Offline_Uncorrectable": "Nicht korrigierbare Sektoren",
+        "UDMA_CRC_Error_Count": "UltraDMA-CRC-Fehler", "CRC_Error_Count": "CRC-Fehler",
+        "Multi_Zone_Error_Rate": "Schreibfehlerrate", "POR_Recovery_Count": "POR-Wiederherstellungszähler",
+        "Total_LBAs_Written": "LBA geschrieben (gesamt)", "Total_LBAs_Read": "LBA gelesen (gesamt)",
+        "Head_Flying_Hours": "Kopfflugstunden", "SSD_Life_Left": "SSD-Restlebensdauer",
+        "Percent_Lifetime_Remain": "Restlebensdauer", "Media_Wearout_Indicator": "Medienverschleiß",
+        "Unexpect_Power_Loss_Ct": "Unerwartete Stromausfälle", "Unsafe_Shutdown_Count": "Unsichere Abschaltungen",
+        "Ave_Block-Erase_Count": "Durchschnittliche Löschvorgänge", "Available_Reservd_Space": "Verfügbare Reserve",
+        "End-to-End_Error": "End-to-End-Fehler", "Host_Writes_32MiB": "Host-Schreibvorgänge (32 MiB)",
+        "Host_Reads_32MiB": "Host-Lesevorgänge (32 MiB)", "NAND_Writes_1GiB": "NAND-Schreibvorgänge (GiB)",
+    ]
+
     static let ataNames: [Int: String] = [
         1: "Lesefehlerrate", 2: "Durchsatzleistung", 3: "Anlaufzeit", 4: "Start/Stopp-Zähler",
         5: "Wiederzugewiesene Sektoren", 7: "Suchfehlerrate", 8: "Suchzeitleistung",
@@ -263,11 +310,13 @@ enum SmartReader {
             var raw = rawStr
             if id == 194 || id == 190 { raw = "\(rawVal & 0xFF) °C" }
 
-            let name = ataNames[id]
-                ?? ((a["name"] as? String) ?? "Unbekannt").replacingOccurrences(of: "_", with: " ")
+            let ctlName = (a["name"] as? String) ?? ""
+            let name = ataNamesByName[ctlName]
+                ?? (ctlName.isEmpty || ctlName.hasPrefix("Unknown") ? ataNames[id] : nil)
+                ?? (ctlName.isEmpty ? "Unbekannt" : ctlName.replacingOccurrences(of: "_", with: " "))
             attrs.append(SmartAttribute(id: String(format: "%02X", id), name: name,
                                         current: value, worst: worst, threshold: thresh,
-                                        raw: raw, status: status))
+                                        raw: raw, rawValue: rawVal, status: status))
 
             // Gesamte Datenmenge (Herstellerangabe in Sektoren zu 512 Byte)
             if id == 241 { d.writtenTB = Double(rawVal) * 512 / 1e12 }
@@ -282,6 +331,24 @@ enum SmartReader {
             }
         }
         d.attributes = attrs
+    }
+
+    /// "6.0 Gb/s" → "SATA/600" wie bei CrystalDiskInfo
+    static func sataName(_ s: String) -> String {
+        if s.hasPrefix("6.0") { return "SATA/600" }
+        if s.hasPrefix("3.0") { return "SATA/300" }
+        if s.hasPrefix("1.5") { return "SATA/150" }
+        return s
+    }
+
+    /// "ACS-4 T13/BSR INCITS 529 revision 5" → "ACS-4 Revision 5"
+    static func shortStandard(_ s: String) -> String {
+        let parts = s.split(separator: " ")
+        guard let first = parts.first else { return s }
+        if let r = parts.firstIndex(where: { $0.lowercased() == "revision" }), r + 1 < parts.count {
+            return "\(first) Revision \(parts[r + 1])"
+        }
+        return String(first)
     }
 
     static func fmt(_ n: Int) -> String {

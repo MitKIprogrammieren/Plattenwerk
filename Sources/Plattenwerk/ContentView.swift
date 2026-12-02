@@ -156,21 +156,22 @@ struct DriveDetail: View {
         if !drive.firmware.isEmpty { rows.append(.init(key: "Firmware", value: drive.firmware)) }
         if !drive.serial.isEmpty { rows.append(.init(key: "Seriennummer", value: drive.serial)) }
         rows.append(.init(key: "Anschluss", value: drive.connection))
+        if let t = drive.transferMode, !t.isEmpty { rows.append(.init(key: "Übertragungsmodus", value: t)) }
+        if let s = drive.standard { rows.append(.init(key: "Standard", value: s)) }
+        if let f = drive.features { rows.append(.init(key: "Eigenschaften", value: f)) }
         rows.append(.init(key: "Typ", value: drive.isSolidState ? "SSD" : "Festplatte (HDD)"))
         if let h = drive.powerOnHours { rows.append(.init(key: "Betriebsstunden", value: "\(SmartReader.fmt(h)) h")) }
         if let c = drive.powerCycles { rows.append(.init(key: "Einschaltvorgänge", value: SmartReader.fmt(c))) }
-        if let r = drive.readTB { rows.append(.init(key: "Gelesen gesamt", value: tb(r))) }
-        if let w = drive.writtenTB { rows.append(.init(key: "Geschrieben gesamt", value: tb(w))) }
+        if let r = drive.readTB { rows.append(.init(key: "Lesevorgänge (gesamt)", value: gb(r))) }
+        if let w = drive.writtenTB { rows.append(.init(key: "Schreibvorgänge (gesamt)", value: gb(w))) }
         rows.append(contentsOf: drive.extraRows)
         return rows
     }
 
-    func tb(_ v: Double) -> String {
-        let f = NumberFormatter()
-        f.locale = Locale(identifier: "de_DE")
-        f.minimumFractionDigits = 1
-        f.maximumFractionDigits = 1
-        return (f.string(from: NSNumber(value: v)) ?? "\(v)") + " TB"
+    /// Wie CrystalDiskInfo: Bytes / 1024³, ohne Nachkommastellen
+    func gb(_ tb: Double) -> String {
+        let g = Int((tb * 1e12 / 1_073_741_824).rounded())
+        return "\(SmartReader.fmt(g)) GB"
     }
 }
 
@@ -200,6 +201,7 @@ struct Badge: View {
 
 struct AttributeTable: View {
     let drive: Drive
+    @AppStorage("rawHex") private var rawHex = true
 
     var body: some View {
         Group {
@@ -230,7 +232,8 @@ struct AttributeTable: View {
     func num(_ v: Int?) -> String { v.map { String($0) } ?? "" }
 
     func rawCell(_ a: SmartAttribute) -> some View {
-        Text(a.raw).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
+        let text = (rawHex && a.rawValue != nil) ? String(format: "%012llX", Int64(a.rawValue!)) : a.raw
+        return Text(text).monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing)
     }
 }
 
