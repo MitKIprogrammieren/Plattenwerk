@@ -259,6 +259,13 @@ enum SmartReader {
         "Ave_Block-Erase_Count": "Durchschnittliche Löschvorgänge", "Available_Reservd_Space": "Verfügbare Reserve",
         "End-to-End_Error": "End-to-End-Fehler", "Host_Writes_32MiB": "Host-Schreibvorgänge (32 MiB)",
         "Host_Reads_32MiB": "Host-Lesevorgänge (32 MiB)", "NAND_Writes_1GiB": "NAND-Schreibvorgänge (GiB)",
+        "Host_Reads_MiB": "Host-Lesevorgänge (MiB)", "Host_Writes_MiB": "Host-Schreibvorgänge (MiB)",
+        "Reallocate_NAND_Blk_Cnt": "Neu zugewiesene NAND-Blöcke", "Program_Fail_Count": "Programmfehler",
+        "Erase_Fail_Count": "Löschfehler", "Unused_Reserve_NAND_Blk": "Unbenutzte Reserve-NAND-Blöcke",
+        "SATA_Interfac_Downshift": "SATA-Herabstufungen", "Error_Correction_Count": "Fehlerkorrekturen",
+        "Current_Pending_ECC_Cnt": "Schwebende ECC-Fehler", "Unknown_Attribute": "Unbekanntes Attribut",
+        "Unknown_SSD_Attribute": "Unbekanntes Attribut", "Total_Host_Sector_Write": "Geschriebene Sektoren (Host)",
+        "Total_NAND_Writes": "NAND-Schreibvorgänge", "Program_Fail_Cnt": "Programmfehler",
     ]
 
     static let ataNames: [Int: String] = [
